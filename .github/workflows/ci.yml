@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v10.4.1
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run playwright install --with-deps chromium
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+
+  action-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start a local test site
+        run: |
+          mkdir -p /tmp/header-replay-site
+          printf '<!doctype html><title>CI</title><h1>Hello</h1>' > /tmp/header-replay-site/index.html
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory /tmp/header-replay-site > /tmp/header-replay-http.log 2>&1 &
+          echo $! > /tmp/header-replay-http.pid
+          sleep 1
+      - name: Run the action against the local site
+        uses: ./
+        with:
+          url: http://127.0.0.1:8765
+          headers: '{"X-Content-Type-Options":"nosniff"}'
+          allow-private: true
+      - name: Verify the report
+        run: python -c 'import json, os; p=os.environ["RUNNER_TEMP"] + "/header-replay-report.json"; data=json.load(open(p)); assert data["passed"] is True; print("Action report passed")'
+      - name: Stop the test site
+        if: always()
+        run: |
+          if [ -f /tmp/header-replay-http.pid ]; then
+            kill "$(cat /tmp/header-replay-http.pid)" 2>/dev/null || true
+          fi

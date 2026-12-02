@@ -1,0 +1,57 @@
+name: "header-replay"
+description: "Rehearse HTTP security headers in a real browser before deploying."
+author: "htsecurity"
+branding:
+  icon: "shield"
+  color: "green"
+inputs:
+  url:
+    description: "URL to test"
+    required: true
+  headers:
+    description: "JSON object with candidate headers"
+    required: false
+    default: '{"X-Content-Type-Options":"nosniff"}'
+  allow-private:
+    description: "Allow localhost/private URLs (only for your own app)"
+    required: false
+    default: "false"
+  fail-on-violation:
+    description: "Fail the job when the candidate causes new browser issues"
+    required: false
+    default: "true"
+outputs:
+  report-path:
+    description: "Path to the JSON report"
+    value: ${{ steps.simulate.outputs.report-path }}
+runs:
+  using: "composite"
+  steps:
+    - uses: astral-sh/setup-uv@v10.4.1
+      with:
+        python-version: "3.11"
+        enable-cache: true
+    - name: Install Chromium
+      shell: bash
+      run: uv run --project "$GITHUB_ACTION_PATH" playwright install --with-deps chromium
+    - id: simulate
+      shell: bash
+      env:
+        HR_URL: ${{ inputs.url }}
+        HR_HEADERS: ${{ inputs.headers }}
+        HR_ALLOW_PRIVATE: ${{ inputs.allow-private }}
+        HR_FAIL: ${{ inputs.fail-on-violation }}
+      run: |
+        printf '%s' "$HR_HEADERS" > "$RUNNER_TEMP/header-replay-headers.json"
+        args=(simulate "$HR_URL" --headers-file "$RUNNER_TEMP/header-replay-headers.json" --format json --output "$RUNNER_TEMP/header-replay-report.json" --no-screenshots)
+        if [ "$HR_ALLOW_PRIVATE" = "true" ]; then
+          args+=(--allow-private)
+        fi
+        set +e
+        uv run --project "$GITHUB_ACTION_PATH" header-replay "${args[@]}"
+        status=$?
+        set -e
+        echo "report-path=$RUNNER_TEMP/header-replay-report.json" >> "$GITHUB_OUTPUT"
+        if [ "$HR_FAIL" = "true" ]; then
+          exit "$status"
+        fi

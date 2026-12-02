@@ -1,0 +1,62 @@
+[project]
+name = "header-replay"
+version = "0.1.0"
+description = "Rehearse HTTP security headers in a real browser before you ship them"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.29.0",
+    "mcp[cli]>=2.3.0",
+    "openai>=3.62.2",
+    "playwright>=1.65.3",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+]
+
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "htsecurity" }]
+keywords = [
+    "security-headers",
+    "csp",
+    "playwright",
+    "web-security",
+    "mcp",
+    "ai-security",
+    "devtools",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Topic :: Software Development :: Testing",
+]
+
+[project.urls]
+Homepage = "https://github.com/htsecurity/header-replay"
+Repository = "https://github.com/htsecurity/header-replay"
+Issues = "https://github.com/htsecurity/header-replay/issues"
+
+[project.scripts]
+header-replay = "header_replay:main"
+header-replay-mcp = "header_replay.server:main"
+
+[build-system]
+requires = ["uv_build>=0.12.19,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.6",
+]
