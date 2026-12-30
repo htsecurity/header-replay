@@ -257,6 +257,8 @@ uv run ruff format --check .
 Tests use local HTTP servers and real Chromium runs. No external network access
 is required for the test suite.
 
+Made by [htsecurity](https://github.com/htsecurity). You'll find my other apps at [htsecurity.github.io](https://htsecurity.github.io/en/).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
